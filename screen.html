@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>화성교통안전체험교육센터 - 기수별 수료 한마디 스크린</title>
+<style>
+  :root {
+    --brand-dark: #07262f;
+    --brand: #0f4c5c;
+    --brand-mid: #1a6b7c;
+    --accent: #e36414;
+    --bg: #f1f5f4;
+    --surface: #ffffff;
+    --text: #162226;
+    --text-sub: #4c6066;
+    --border: #d8e2e4;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .top-bar {
+    background: linear-gradient(135deg, var(--brand-dark) 0%, var(--brand) 62%, var(--brand-mid) 100%);
+    color: #ffffff;
+    padding: 18px 28px;
+    box-shadow: 0 6px 24px rgba(7, 38, 47, 0.22);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .top-row {
+    max-width: 1440px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .org-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.85);
+  }
+  .live-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.28);
+    animation: pulse 1.8s infinite;
+  }
+  .live-dot.paused {
+    background: #94a3b8;
+    box-shadow: none;
+    animation: none;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.22); opacity: 0.72; }
+  }
+  .screen-title {
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: -0.6px;
+    word-break: keep-all;
+  }
+  .controls-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .stat-pill {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stat-pill strong {
+    color: #fde047;
+    font-size: 18px;
+  }
+  .ctrl-btn {
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.14s ease;
+  }
+  .ctrl-btn:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+  .ctrl-btn.active {
+    background: #16a34a;
+    border-color: #22c55e;
+  }
+  .progress-strip {
+    max-width: 1440px;
+    margin: 12px auto 0;
+    display: none;
+    align-items: center;
+    gap: 12px;
+  }
+  .progress-strip.show {
+    display: flex;
+  }
+  .progress-track {
+    flex: 1;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #4ade80, #fde047);
+    transition: width 0.35s ease;
+  }
+  .progress-txt {
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  /* 과정/기수 선택 서랍 */
+  .selector-drawer {
+    display: none;
+    background: #ffffff;
+    border-bottom: 2px solid var(--border);
+    padding: 16px 28px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+  }
+  .selector-drawer.show {
+    display: block;
+  }
+  .selector-inner {
+    max-width: 1440px;
+    margin: 0 auto;
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+  .sel-field {
+    flex: 1;
+    min-width: 190px;
+  }
+  .sel-field label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--text-sub);
+    margin-bottom: 5px;
+  }
+  .sel-field select,
+  .sel-field input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 9px;
+    border: 1.5px solid var(--border);
+    font-size: 14.5px;
+    font-family: inherit;
+  }
+  .sel-apply-btn {
+    padding: 11px 20px;
+    border-radius: 9px;
+    border: none;
+    background: var(--brand);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  /* 메인 한마디 월보드 */
+  .board-main {
+    flex: 1;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 28px;
+  }
+  .wall-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: 20px;
+  }
+  .shout-card {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 24px 24px 20px;
+    box-shadow: 0 8px 24px rgba(15, 76, 92, 0.08);
+    border: 2px solid #d5e6e8;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    cursor: pointer;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+    position: relative;
+  }
+  .shout-card.new-pop {
+    animation: cardPop 0.36s ease;
+  }
+  @keyframes cardPop {
+    from { opacity: 0; transform: translateY(14px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .shout-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 32px rgba(15, 76, 92, 0.14);
+  }
+  .shout-card.tone-0 { background: #ffffff; border-color: #bfe0e4; }
+  .shout-card.tone-1 { background: #f4fbf7; border-color: #bbf7d0; }
+  .shout-card.tone-2 { background: #fffaf3; border-color: #fed7aa; }
+  .shout-card.tone-3 { background: #f4f8ff; border-color: #bfdbfe; }
+  .shout-msg {
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.55;
+    color: var(--text);
+    word-break: keep-all;
+    white-space: pre-wrap;
+  }
+  .shout-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px dashed rgba(0, 0, 0, 0.1);
+  }
+  .shout-author {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(15, 76, 92, 0.1);
+    color: var(--brand-dark);
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .shout-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--text-sub);
+    font-weight: 600;
+  }
+  .hide-card-btn {
+    opacity: 0;
+    border: 1px solid #fecaca;
+    background: #fff5f5;
+    color: #b91c1c;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+  .hide-card-btn.delete-card-btn {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
+  }
+  .shout-card:hover .hide-card-btn {
+    opacity: 1;
+  }
+
+  .empty-board {
+    text-align: center;
+    padding: 80px 24px;
+    background: #ffffff;
+    border-radius: 24px;
+    border: 2px dashed var(--border);
+    max-width: 680px;
+    margin: 30px auto;
+  }
+  .empty-board h2 {
+    font-size: 24px;
+    color: var(--brand-dark);
+    margin-bottom: 10px;
+  }
+  .empty-board p {
+    font-size: 16px;
+    color: var(--text-sub);
+    line-height: 1.65;
+  }
+
+  /* 우측 하단 QR 플로팅 카드 */
+  .floating-qr {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    background: #ffffff;
+    border: 2px solid var(--brand);
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+    text-align: center;
+    z-index: 70;
+    display: none;
+    width: 230px;
+  }
+  .floating-qr.show {
+    display: block;
+  }
+  .floating-qr-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--brand-dark);
+    margin-bottom: 8px;
+  }
+  .floating-qr-box {
+    width: 190px;
+    height: 190px;
+    margin: 0 auto 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .floating-qr-box canvas,
+  .floating-qr-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .floating-qr-sub {
+    font-size: 12px;
+    color: var(--text-sub);
+    font-weight: 700;
+  }
+
+  /* 크게 보기(스포트라이트) 모달 */
+  .spotlight-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 38, 47, 0.82);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+    z-index: 100;
+  }
+  .spotlight-modal.show {
+    display: flex;
+  }
+  .spotlight-card {
+    background: #ffffff;
+    border-radius: 28px;
+    padding: 44px 42px 36px;
+    max-width: 880px;
+    width: 100%;
+    box-shadow: 0 28px 60px rgba(0, 0, 0, 0.35);
+    text-align: center;
+  }
+  .spotlight-msg {
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1.5;
+    color: var(--text);
+    word-break: keep-all;
+    white-space: pre-wrap;
+    margin-bottom: 28px;
+  }
+  .spotlight-foot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--brand);
+    margin-bottom: 24px;
+  }
+  .spotlight-close {
+    padding: 12px 28px;
+    border-radius: 12px;
+    border: none;
+    background: var(--brand);
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .status-foot {
+    text-align: center;
+    padding: 10px 20px 18px;
+    font-size: 12.5px;
+    color: var(--text-sub);
+  }
+</style>
+</head>
+<body>
+
+<header class="top-bar">
+  <div class="top-row">
+    <div class="title-wrap">
+      <div class="org-badge">
+        <span class="live-dot" id="liveDot"></span>
+        <span id="centerBadge">화성교통안전체험교육센터 · 실시간 수료 한마디</span>
+      </div>
+      <h1 class="screen-title" id="screenTitle">불러오는 중...</h1>
+    </div>
+    <div class="controls-wrap">
+      <div class="stat-pill" id="statPill">응답 <strong>0명</strong> · 한마디 0건</div>
+      <button type="button" class="ctrl-btn active" id="autoRefreshBtn">● LIVE 3초 갱신</button>
+      <button type="button" class="ctrl-btn" id="refreshNowBtn">🔄 새로고침</button>
+      <button type="button" class="ctrl-btn" id="toggleQrBtn">📱 QR 띄우기</button>
+      <button type="button" class="ctrl-btn" id="toggleDrawerBtn">⚙️ 과정·기수 선택</button>
+      <button type="button" class="ctrl-btn" id="restoreHiddenBtn" style="display:none;">↺ 숨긴 글 복원</button>
+      <button type="button" class="ctrl-btn" id="fullscreenBtn">⛶ 전체화면</button>
+    </div>
+  </div>
+  <div class="progress-strip" id="progressStrip">
+    <div class="progress-track"><div class="progress-fill" id="screenProgressFill"></div></div>
+    <div class="progress-txt" id="screenProgressTxt">0 / 0명 (0%)</div>
+  </div>
+</header>
+
+<section class="selector-drawer" id="selectorDrawer">
+  <div class="selector-inner">
+    <div class="sel-field">
+      <label for="drawerSheetSelect">연도 · 과정 시트</label>
+      <select id="drawerSheetSelect"></select>
+    </div>
+    <div class="sel-field">
+      <label for="drawerCohortSelect">교육 기수 / 수료날짜</label>
+      <select id="drawerCohortSelect">
+        <option value="ALL">전체 기수 보기</option>
+      </select>
+    </div>
+    <div class="sel-field" style="max-width:150px;">
+      <label for="drawerExpectedInput">수강 인원(정원)</label>
+      <input type="number" id="drawerExpectedInput" min="0" max="500" placeholder="예: 24">
+    </div>
+    <button type="button" class="sel-apply-btn" id="drawerApplyBtn">적용</button>
+  </div>
+</section>
+
+<main class="board-main">
+  <div id="boardContainer"></div>
+</main>
+
+<div class="status-foot" id="statusFoot">구글 스프레드시트와 실시간 연동 중</div>
+
+<!-- 우측 하단 QR 오버레이 -->
+<div class="floating-qr" id="floatingQr">
+  <div class="floating-qr-title">스마트폰으로 QR 스캔 후<br>설문 &amp; 한마디 남기기!</div>
+  <div class="floating-qr-box" id="floatingQrBox"></div>
+  <div class="floating-qr-sub" id="floatingQrSub"></div>
+</div>
+
+<!-- 한마디 크게 보기 모달 -->
+<div class="spotlight-modal" id="spotlightModal">
+  <div class="spotlight-card">
+    <div class="spotlight-msg" id="spotlightMsg"></div>
+    <div class="spotlight-foot" id="spotlightFoot"></div>
+    <button type="button" class="spotlight-close" id="spotlightCloseBtn">닫기 (ESC)</button>
+  </div>
+</div>
+
+<script src="./config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+(function () {
+  var config = window.SURVEY_CONFIG || {};
+  var sheetUrl = config.SHEET_URL || '';
+  var centerName = config.CENTER_NAME || '화성교통안전체험교육센터';
+  document.getElementById('centerBadge').textContent = centerName + ' · 실시간 수료 한마디';
+
+  var params = new URLSearchParams(window.location.search);
+  var selectedSheet = params.get('sheet') || '';
+  var selectedCohort = params.get('cohortKey') || '';
+  var expectedCount = parseInt(params.get('expected') || '0', 10) || 0;
+  var customQrUrl = params.get('qrUrl') || '';
+
+  var autoRefresh = true;
+  var timerId = null;
+  var seenSeqs = {};
+  var hiddenSeqs = {};
+  var lastData = null;
+  var sheetCache = {};
+  var fetchSeq = 0;
+  var fetchAbort = null;
+  var inFlight = false;
+  var sheetSig = '';
+  var cohortSig = '';
+  var jsonpSeq = 0;
+
+  var drawerSheetEl = document.getElementById('drawerSheetSelect');
+  var drawerCohortEl = document.getElementById('drawerCohortSelect');
+  var drawerExpectedEl = document.getElementById('drawerExpectedInput');
+  drawerExpectedEl.value = expectedCount > 0 ? String(expectedCount) : '';
+
+  function buildCohortViewFromSheetData(sheetData, requestedCohortKey) {
+    var cohorts = (sheetData && sheetData.cohorts) || [];
+    var targetCohort = requestedCohortKey;
+    if (!targetCohort) {
+      targetCohort = cohorts.length > 0 ? cohorts[0].key : 'ALL';
+    }
+    if (targetCohort !== 'ALL') {
+      var found = false;
+      for (var i = 0; i < cohorts.length; i++) {
+        if (cohorts[i].key === targetCohort) {
+          found = true;
+          break;
+        }
+      }
+      if (!found) targetCohort = cohorts.length > 0 ? cohorts[0].key : 'ALL';
+    }
+
+    if (Array.isArray(sheetData.allShoutouts)) {
+      var activeObj = null;
+      if (targetCohort !== 'ALL') {
+        for (var j = 0; j < cohorts.length; j++) {
+          if (cohorts[j].key === targetCohort) {
+            activeObj = cohorts[j];
+            break;
+          }
+        }
+      }
+      var filteredShoutouts = targetCohort === 'ALL'
+        ? sheetData.allShoutouts
+        : sheetData.allShoutouts.filter(function (s) { return s.cohortKey === targetCohort; });
+      return {
+        selectedCohort: targetCohort,
+        totalCount: targetCohort === 'ALL'
+          ? (sheetData.sheetTotalCount !== undefined ? sheetData.sheetTotalCount : sheetData.totalCount || 0)
+          : (activeObj ? activeObj.count : 0),
+        shoutouts: filteredShoutouts
+      };
+    }
+
+    return {
+      selectedCohort: sheetData.selectedCohort || 'ALL',
+      totalCount: sheetData.totalCount || 0,
+      shoutouts: sheetData.shoutouts || []
+    };
+  }
+
+  function escapeHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function validGasUrl(u) {
+    return typeof u === 'string' && u.indexOf('https://script.google.com/macros/s/') === 0 && u.indexOf('YOUR_GOOGLE_APPS_SCRIPT') === -1;
+  }
+
+  function jsonpRequest(url, onSuccess, onError) {
+    var cbName = 'hsScreenCb_' + Date.now() + '_' + (++jsonpSeq);
+    var script = document.createElement('script');
+    var timer = setTimeout(function () {
+      cleanup();
+      onError('응답 시간 초과');
+    }, 10000);
+    function cleanup() {
+      clearTimeout(timer);
+      if (script.parentNode) script.parentNode.removeChild(script);
+      try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+    }
+    window[cbName] = function (data) {
+      cleanup();
+      onSuccess(data);
+    };
+    script.onerror = function () {
+      cleanup();
+      onError('네트워크 연결 오류');
+    };
+    script.src = url + (url.indexOf('?') > -1 ? '&' : '?') + 'callback=' + cbName;
+    document.body.appendChild(script);
+  }
+
+  function fetchLive(opts) {
+    var isAuto = !!(opts && opts.auto);
+    if (isAuto) {
+      if (inFlight) return;
+      if (document.activeElement === drawerSheetEl || document.activeElement === drawerCohortEl) return;
+    }
+    if (!validGasUrl(sheetUrl)) {
+      document.getElementById('screenTitle').textContent = '구글 시트 연동 설정이 필요합니다';
+      document.getElementById('boardContainer').innerHTML =
+        '<div class="empty-board"><h2>config.js의 SHEET_URL을 설정해 주세요</h2><p>관리자 도구에서 시트 연결을 완료한 뒤 다시 열어주세요.</p></div>';
+      return;
+    }
+
+    var reqSeq = ++fetchSeq;
+    if (fetchAbort && typeof fetchAbort.abort === 'function') {
+      try { fetchAbort.abort(); } catch (e) {}
+    }
+    fetchAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    inFlight = true;
+
+    var query = '?action=live';
+    if (selectedSheet) query += '&sheet=' + encodeURIComponent(selectedSheet);
+    if (selectedCohort) query += '&cohortKey=' + encodeURIComponent(selectedCohort);
+
+    function runJsonp() {
+      jsonpRequest(sheetUrl + query, function (data) {
+        if (reqSeq !== fetchSeq) return;
+        inFlight = false;
+        applyData(data, reqSeq, false);
+      }, function (errMsg) {
+        if (reqSeq !== fetchSeq) return;
+        inFlight = false;
+        document.getElementById('statusFoot').textContent = '⚠️ 갱신 대기 중 (' + errMsg + ')';
+      });
+    }
+
+    if (window.location.protocol === 'file:') {
+      runJsonp();
+      return;
+    }
+
+    var fetchOpts = { method: 'GET', redirect: 'follow' };
+    if (fetchAbort) fetchOpts.signal = fetchAbort.signal;
+
+    fetch(sheetUrl + query, fetchOpts)
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        if (reqSeq !== fetchSeq) return;
+        inFlight = false;
+        applyData(data, reqSeq, false);
+      })
+      .catch(function (err) {
+        if (reqSeq !== fetchSeq) return;
+        if (err && err.name === 'AbortError') return;
+        runJsonp();
+      });
+  }
+
+  function applyData(data, reqSeq, fromCache) {
+    if (!fromCache && reqSeq !== undefined && reqSeq !== fetchSeq) return;
+    if (!data || !data.ok) return;
+    lastData = data;
+    selectedSheet = data.selectedSheet || '';
+    if (!fromCache && selectedSheet) {
+      sheetCache[selectedSheet] = data;
+    }
+    var view = buildCohortViewFromSheetData(data, fromCache ? selectedCohort : (selectedCohort || data.selectedCohort || ''));
+    selectedCohort = view.selectedCohort;
+
+    // 과정/기수 선택 드롭다운 최신화 (열려있거나 목록이 같을 때 DOM 재작성 방지)
+    var sheetsArr = data.sheets || [];
+    var newSheetSig = sheetsArr.map(function (sh) { return sh.name + '=' + sh.count; }).join('|');
+    if (document.activeElement !== drawerSheetEl) {
+      if (newSheetSig !== sheetSig || drawerSheetEl.options.length === 0) {
+        drawerSheetEl.innerHTML = '';
+        sheetsArr.forEach(function (sh) {
+          var opt = document.createElement('option');
+          opt.value = sh.name;
+          opt.textContent = sh.name + ' (' + sh.count + '명)';
+          drawerSheetEl.appendChild(opt);
+        });
+        sheetSig = newSheetSig;
+      }
+      if (selectedSheet && drawerSheetEl.value !== selectedSheet) {
+        drawerSheetEl.value = selectedSheet;
+      }
+    }
+
+    var cohortsArr = data.cohorts || [];
+    var activeCohortLabel = '전체 기수';
+    cohortsArr.forEach(function (c) {
+      if (c.key === selectedCohort) activeCohortLabel = c.label;
+    });
+
+    var newCohortSig = selectedSheet + '::' + cohortsArr.map(function (c) {
+      return c.key + '=' + c.count;
+    }).join('|');
+    if (document.activeElement !== drawerCohortEl) {
+      if (newCohortSig !== cohortSig || drawerCohortEl.options.length === 0) {
+        drawerCohortEl.innerHTML = '<option value="ALL">전체 기수 보기</option>';
+        cohortsArr.forEach(function (c) {
+          var opt = document.createElement('option');
+          opt.value = c.key;
+          opt.textContent = c.label + ' · ' + c.count + '명';
+          drawerCohortEl.appendChild(opt);
+        });
+        cohortSig = newCohortSig;
+      }
+      if (drawerCohortEl.value !== selectedCohort) {
+        drawerCohortEl.value = selectedCohort;
+      }
+    }
+
+    document.getElementById('screenTitle').textContent =
+      (selectedSheet || '과정 미선택') + ' · ' + activeCohortLabel;
+
+    var visibleShoutouts = (view.shoutouts || []).filter(function (s) {
+      return !hiddenSeqs[s.seq];
+    });
+
+    document.getElementById('statPill').innerHTML =
+      '설문 응답 <strong>' + view.totalCount + '명</strong> · 한마디 ' + visibleShoutouts.length + '건';
+
+    var strip = document.getElementById('progressStrip');
+    if (expectedCount > 0) {
+      strip.classList.add('show');
+      var pct = Math.min(100, Math.round((view.totalCount / expectedCount) * 100));
+      document.getElementById('screenProgressFill').style.width = pct + '%';
+      var remain = Math.max(0, expectedCount - view.totalCount);
+      document.getElementById('screenProgressTxt').textContent =
+        view.totalCount + ' / ' + expectedCount + '명 완료 (' + pct + '% · 미제출 ' + remain + '명)';
+    } else {
+      strip.classList.remove('show');
+    }
+
+    var hiddenCount = Object.keys(hiddenSeqs).length;
+    document.getElementById('restoreHiddenBtn').style.display = hiddenCount > 0 ? 'inline-block' : 'none';
+
+    renderCards(visibleShoutouts);
+    renderFloatingQr();
+    document.getElementById('statusFoot').textContent =
+      '최근 확인: ' + (data.serverTime || new Date().toLocaleTimeString('ko-KR')) +
+      (autoRefresh ? ' (3초마다 자동 반영 중)' : ' (자동 갱신 일시정지)');
+  }
+
+  function renderCards(list) {
+    var container = document.getElementById('boardContainer');
+    if (list.length === 0) {
+      container.innerHTML =
+        '<div class="empty-board">' +
+        '<h2>아직 등록된 수료 한마디가 없습니다</h2>' +
+        '<p>교육생분들이 스마트폰 설문 마지막 단계에서<br><strong>"우리 기수에게 남기는 한마디"</strong>를 작성해 제출하면 이곳에 실시간으로 올라옵니다!</p>' +
+        '</div>';
+      return;
+    }
+
+    var grid = document.createElement('div');
+    grid.className = 'wall-grid';
+
+    list.forEach(function (item) {
+      var isNew = !seenSeqs[item.seq];
+      seenSeqs[item.seq] = true;
+      var toneClass = 'tone-' + (item.seq % 4);
+
+      var card = document.createElement('article');
+      card.className = 'shout-card ' + toneClass + (isNew ? ' new-pop' : '');
+      card.innerHTML =
+        '<div class="shout-msg">' + escapeHtml(item.message) + '</div>' +
+        '<div class="shout-foot">' +
+          '<span class="shout-author">💬 ' + escapeHtml(item.author || '익명') + '</span>' +
+          '<div class="shout-meta">' +
+            '<span>' + escapeHtml((item.time || '').slice(11, 16) || item.cohort || '') + '</span>' +
+            '<button type="button" class="hide-card-btn" title="화면에서만 임시 숨기기">숨기기</button>' +
+            '<button type="button" class="hide-card-btn delete-card-btn" title="구글 시트에서도 영구 삭제">영구삭제</button>' +
+          '</div>' +
+        '</div>';
+
+      card.addEventListener('click', function (e) {
+        if (e.target.classList.contains('delete-card-btn')) {
+          e.stopPropagation();
+          if (!item.rowNum && !item.time) {
+            alert('구글 Apps Script(Code.gs)를 새 버전으로 배포한 뒤 삭제할 수 있습니다.');
+            return;
+          }
+          if (!confirm('이 수료 한마디를 구글 스프레드시트에서도 영구 삭제할까요?\n(설문 점수/통계는 유지됩니다)')) return;
+          fetch(sheetUrl, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'clearShoutout',
+              sheetName: selectedSheet,
+              rowNum: item.rowNum,
+              expectedTime: item.time
+            })
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+              if (!res || !res.ok) throw new Error((res && res.error) || '삭제 오류');
+              delete sheetCache[selectedSheet];
+              fetchLive({ manual: true });
+            })
+            .catch(function (err) {
+              alert('❌ 영구 삭제 실패: ' + err.message + '\n(Code.gs 새 버전 배포 여부를 확인해 주세요)');
+            });
+          return;
+        }
+        if (e.target.classList.contains('hide-card-btn')) {
+          e.stopPropagation();
+          hiddenSeqs[item.seq] = true;
+          applyData(lastData, fetchSeq, true);
+          return;
+        }
+        openSpotlight(item);
+      });
+      grid.appendChild(card);
+    });
+
+    container.innerHTML = '';
+    container.appendChild(grid);
+  }
+
+  function openSpotlight(item) {
+    document.getElementById('spotlightMsg').textContent = item.message;
+    document.getElementById('spotlightFoot').textContent =
+      '💬 ' + (item.author || '익명') + (item.cohort ? ' · ' + item.cohort : '');
+    document.getElementById('spotlightModal').classList.add('show');
+  }
+
+  function closeSpotlight() {
+    document.getElementById('spotlightModal').classList.remove('show');
+  }
+
+  function renderFloatingQr() {
+    var qrBox = document.getElementById('floatingQrBox');
+    var targetUrl = customQrUrl || (window.location.origin + window.location.pathname.replace(/\/screen\.html.*$/i, '/'));
+    document.getElementById('floatingQrSub').textContent = targetUrl;
+    qrBox.innerHTML = '';
+    if (typeof window.qrcode === 'function') {
+      try {
+        var qr = window.qrcode(0, 'M');
+        qr.addData(targetUrl);
+        qr.make();
+        var count = qr.getModuleCount();
+        var scale = Math.max(2, Math.floor(190 / (count + 4)));
+        var size = scale * (count + 4);
+        var canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = '#07262f';
+        for (var r = 0; r < count; r++) {
+          for (var c = 0; c < count; c++) {
+            if (qr.isDark(r, c)) ctx.fillRect((c + 2) * scale, (r + 2) * scale, scale, scale);
+          }
+        }
+        qrBox.appendChild(canvas);
+        return;
+      } catch (e) {}
+    }
+    var img = document.createElement('img');
+    img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=6&data=' + encodeURIComponent(targetUrl);
+    qrBox.appendChild(img);
+  }
+
+  function startTimer() {
+    if (timerId) clearInterval(timerId);
+    if (autoRefresh) {
+      timerId = setInterval(function () {
+        fetchLive({ auto: true });
+      }, 3000);
+    }
+  }
+
+  document.getElementById('autoRefreshBtn').addEventListener('click', function () {
+    autoRefresh = !autoRefresh;
+    this.classList.toggle('active', autoRefresh);
+    this.textContent = autoRefresh ? '● LIVE 3초 갱신' : '❚❚ 자동갱신 정지';
+    document.getElementById('liveDot').classList.toggle('paused', !autoRefresh);
+    startTimer();
+  });
+
+  document.getElementById('refreshNowBtn').addEventListener('click', function () {
+    fetchLive({ manual: true });
+  });
+  document.getElementById('toggleQrBtn').addEventListener('click', function () {
+    document.getElementById('floatingQr').classList.toggle('show');
+  });
+  document.getElementById('toggleDrawerBtn').addEventListener('click', function () {
+    document.getElementById('selectorDrawer').classList.toggle('show');
+  });
+  drawerSheetEl.addEventListener('change', function () {
+    selectedSheet = this.value;
+    selectedCohort = '';
+    cohortSig = '';
+    this.blur();
+    if (sheetCache[selectedSheet]) {
+      applyData(sheetCache[selectedSheet], fetchSeq, true);
+    }
+    fetchLive({ manual: true });
+  });
+  drawerCohortEl.addEventListener('change', function () {
+    selectedCohort = this.value;
+    this.blur();
+  });
+  document.getElementById('drawerApplyBtn').addEventListener('click', function () {
+    selectedSheet = drawerSheetEl.value;
+    selectedCohort = drawerCohortEl.value;
+    expectedCount = parseInt(drawerExpectedEl.value || '0', 10) || 0;
+    seenSeqs = {};
+    document.getElementById('selectorDrawer').classList.remove('show');
+    if (sheetCache[selectedSheet] && Array.isArray(sheetCache[selectedSheet].allShoutouts)) {
+      applyData(sheetCache[selectedSheet], fetchSeq, true);
+    }
+    fetchLive({ manual: true });
+  });
+  document.getElementById('restoreHiddenBtn').addEventListener('click', function () {
+    hiddenSeqs = {};
+    applyData(lastData, fetchSeq, true);
+  });
+  document.getElementById('fullscreenBtn').addEventListener('click', function () {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(function () {});
+    } else {
+      document.exitFullscreen().catch(function () {});
+    }
+  });
+
+  document.getElementById('spotlightCloseBtn').addEventListener('click', closeSpotlight);
+  document.getElementById('spotlightModal').addEventListener('click', function (e) {
+    if (e.target === this) closeSpotlight();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeSpotlight();
+  });
+
+  fetchLive({ manual: true });
+  startTimer();
+})();
+</script>
+</body>
+</html>

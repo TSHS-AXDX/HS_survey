@@ -1,0 +1,2066 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>화성센터 담당자 도구 - 실시간 현황 · 시트 점검 · QR · 설문 편집</title>
+<link rel="stylesheet" href="./assets/survey.css">
+<style>
+  .auth-gate {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    background: linear-gradient(155deg, var(--brand-dark) 0%, var(--brand) 60%, var(--brand-mid) 100%);
+  }
+  .auth-gate.hidden,
+  .admin-app.hidden {
+    display: none;
+  }
+
+  /* 관리자 전용 4단 상단 탭 바 */
+  .admin-tabs-bar {
+    position: sticky;
+    top: 0;
+    z-index: 85;
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+  }
+  .admin-tabs-inner {
+    max-width: 680px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .admin-tab-btn {
+    padding: 10px 4px;
+    border-radius: 11px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text-sub);
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+    text-align: center;
+    word-break: keep-all;
+    line-height: 1.3;
+  }
+  .admin-tab-btn:hover {
+    border-color: var(--brand-mid);
+    color: var(--brand);
+  }
+  .admin-tab-btn.active {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(15, 76, 92, 0.22);
+  }
+  .admin-tab-panel {
+    display: none;
+    animation: fadeSlide 0.18s ease;
+  }
+  .admin-tab-panel.active {
+    display: block;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .btn-solid,
+  .btn-accent,
+  .btn-green,
+  .btn-outline {
+    flex: 1;
+    min-width: 140px;
+    padding: 13px 15px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: center;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    word-break: keep-all;
+  }
+  .btn-solid { background: var(--brand); color: #ffffff; border: none; }
+  .btn-accent { background: var(--accent); color: #ffffff; border: none; }
+  .btn-green { background: #16794c; color: #ffffff; border: none; }
+  .btn-outline { background: #ffffff; color: var(--brand); border: 1.5px solid var(--brand); }
+
+  /* 실시간 현황 KPI 대시보드 */
+  .live-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .live-kpi {
+    padding: 14px 10px;
+    border-radius: 14px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+  .live-kpi.primary {
+    background: var(--brand-light);
+    border-color: #b7d6dc;
+  }
+  .live-kpi.warn {
+    background: var(--accent-soft);
+    border-color: #fdcfb2;
+  }
+  .live-kpi-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin-bottom: 4px;
+  }
+  .live-kpi-val {
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--brand-dark);
+    font-variant-numeric: tabular-nums;
+  }
+  .live-kpi.warn .live-kpi-val {
+    color: #9a3412;
+  }
+  .live-progress-wrap {
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .live-progress-bar {
+    height: 10px;
+    background: #dce4e6;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .live-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--brand), #16a34a);
+    transition: width 0.3s ease;
+  }
+  .shoutout-preview-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .shoutout-preview-item {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+  }
+  .shoutout-preview-msg {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.5;
+    margin-bottom: 6px;
+    word-break: keep-all;
+  }
+  .shoutout-preview-meta {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #166534;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .live-action-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .live-del-btn {
+    padding: 5px 10px;
+    border-radius: 7px;
+    border: 1px solid #fecaca;
+    background: #fff5f5;
+    color: #b91c1c;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .live-del-btn:hover { background: #fee2e2; }
+  .live-del-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .live-del-btn.danger {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
+  }
+  .live-del-btn.danger:hover { background: #b91c1c; }
+  .sheet-manage-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .sheet-manage-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .sheet-manage-info strong { font-size: 14.5px; color: var(--text); }
+  .sheet-manage-info span { font-size: 12.5px; color: var(--text-muted); }
+
+  .std-fields-box {
+    padding: 16px;
+    border-radius: 14px;
+    background: var(--surface-muted);
+    border: 1.5px solid var(--border);
+    margin-bottom: 18px;
+  }
+  .std-preset-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 8px 0 12px;
+  }
+  .std-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .std-field-chip {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: #ffffff;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .std-field-chip.checked {
+    border-color: var(--brand);
+    background: var(--brand-light);
+  }
+  .std-field-chip input[type="checkbox"] {
+    margin-top: 3px;
+    flex-shrink: 0;
+    accent-color: var(--brand);
+    width: 16px;
+    height: 16px;
+  }
+  .std-field-chip-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .std-field-chip-body strong {
+    font-size: 13.5px;
+    color: var(--text);
+  }
+  .std-field-chip-body span {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    line-height: 1.35;
+    word-break: keep-all;
+  }
+
+  .sheet-link-box {
+    padding: 14px 16px;
+    background: var(--success-bg);
+    border: 1.5px solid #86efac;
+    border-radius: 12px;
+    font-size: 13.5px;
+    color: #14532d;
+    word-break: break-all;
+    line-height: 1.6;
+  }
+  .sheet-link-box.unset {
+    background: #fffbeb;
+    border-color: #fcd34d;
+    color: #92400e;
+  }
+  .sheet-link-url {
+    display: block;
+    margin-top: 4px;
+    font-weight: 700;
+    color: #0f4c5c;
+    text-decoration: underline;
+  }
+  .diag-result {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    line-height: 1.7;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    color: var(--text-sub);
+    word-break: break-word;
+  }
+  .diag-result.ok { background: var(--success-bg); border-color: #86efac; color: #14532d; }
+  .diag-result.err { background: var(--danger-bg); border-color: #fecaca; color: #991b1b; }
+  .url-hint {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    line-height: 1.5;
+    word-break: keep-all;
+  }
+
+  /* 설문 빌더 & 기본 설문 편집 스타일 */
+  .builder-empty {
+    padding: 16px;
+    border-radius: 10px;
+    background: var(--surface-muted);
+    border: 1px dashed var(--border);
+    font-size: 13.5px;
+    color: var(--text-muted);
+    text-align: center;
+    word-break: keep-all;
+  }
+  .builder-q-item {
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .builder-q-item.is-pagebreak {
+    background: var(--brand-light);
+    border: 2px dashed var(--brand);
+  }
+  .builder-q-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .builder-q-num {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--brand);
+  }
+  .builder-q-btns {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .mini-btn {
+    padding: 5px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text-sub);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .mini-btn.danger {
+    color: var(--danger);
+    border-color: #fecaca;
+    background: #fff5f5;
+  }
+  .builder-q-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .builder-q-row select {
+    flex: 1;
+    padding: 10px 34px 10px 12px;
+    font-size: 14px;
+  }
+  .bq-req-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+  .saved-sv-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .saved-sv-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .saved-sv-info strong { font-size: 14.5px; color: var(--text); }
+  .saved-sv-info span { font-size: 12.5px; color: var(--text-muted); }
+  .gh-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .token-guide {
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 12.5px;
+    color: var(--text-sub);
+    line-height: 1.65;
+  }
+  .token-guide ol { margin: 6px 0 0 18px; }
+
+  /* 인쇄용 포스터 카드 */
+  .poster-card {
+    background: #ffffff;
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 8px 28px rgba(15, 76, 92, 0.12);
+    border: 2px solid var(--brand);
+  }
+  .poster-banner {
+    background: linear-gradient(135deg, var(--brand-dark), var(--brand));
+    color: #ffffff;
+    padding: 28px 24px 24px;
+    text-align: center;
+  }
+  .poster-org { font-size: 15px; font-weight: 700; opacity: 0.9; margin-bottom: 6px; }
+  .poster-title { font-size: 30px; font-weight: 900; letter-spacing: -0.8px; }
+  .poster-body { padding: 32px 26px 36px; text-align: center; }
+  .poster-course {
+    display: inline-block;
+    background: var(--accent-soft);
+    color: #b54708;
+    border: 1.5px solid #fdba74;
+    padding: 7px 20px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 800;
+    margin-bottom: 24px;
+  }
+  .qr-box {
+    width: 280px;
+    height: 280px;
+    margin: 0 auto 22px;
+    padding: 14px;
+    border-radius: 18px;
+    border: 2px solid var(--border);
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .qr-box canvas,
+  .qr-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+  }
+  .poster-steps {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .poster-step-chip {
+    background: var(--brand-light);
+    color: var(--brand-dark);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 10px;
+  }
+  .poster-url {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    word-break: break-all;
+    background: var(--surface-muted);
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+
+  @media (max-width: 560px) {
+    .gh-grid { grid-template-columns: 1fr; }
+    .admin-tabs-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .live-kpi-grid { grid-template-columns: 1fr; }
+    .std-fields-grid { grid-template-columns: 1fr; }
+  }
+
+  @media print {
+    body { background: #ffffff !important; }
+    .no-print { display: none !important; }
+    .admin-tab-panel { display: none !important; }
+    #tabPanelQr { display: block !important; }
+    .container { max-width: 100% !important; padding: 0 !important; }
+    .poster-card {
+      box-shadow: none !important;
+      margin-top: 16px;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .qr-box { width: 340px !important; height: 340px !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 직접 URL 접속 시 비밀번호 인증 잠금 화면 -->
+<div class="auth-gate" id="authGate">
+  <div class="modal-card">
+    <div class="modal-icon" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+    </div>
+    <h1 class="modal-title">화성센터 담당자 인증</h1>
+    <p class="modal-desc">관리자 도구(실시간 현황 · 시트 점검 · QR 포스터 · 설문 편집)에 접속하려면 비밀번호를 입력하세요.</p>
+    <input type="password" id="gatePwInput" placeholder="비밀번호 입력" autocomplete="off">
+    <div class="error-msg" id="gatePwErr">비밀번호가 일치하지 않습니다.</div>
+    <div class="modal-actions">
+      <a href="./" class="modal-btn-cancel" style="text-align:center;text-decoration:none;">메인으로</a>
+      <button type="button" class="modal-btn-confirm" id="gateUnlockBtn">잠금 해제</button>
+    </div>
+  </div>
+</div>
+
+<!-- 인증 완료 후 관리자 도구 본문 -->
+<div class="admin-app hidden" id="adminApp">
+  <header class="hero-header no-print">
+    <div class="hero-inner">
+      <div class="hero-top-row">
+        <div class="brand-pill">
+          <span class="brand-dot"></span>
+          <span id="centerNameTop">화성교통안전체험교육센터</span>
+        </div>
+        <button type="button" class="admin-lock-btn" id="lockOutBtn" title="관리자 잠금(로그아웃)" aria-label="관리자 잠금">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 9.9-1"/>
+          </svg>
+        </button>
+      </div>
+      <h1 class="hero-title">센터 담당자 관리자 도구</h1>
+      <p class="hero-subtitle">기수별 실시간 설문 참여 인원 확인, 대형 스크린 공유, QR 포스터 출력, 모든 설문 수정을 한곳에서 관리합니다.</p>
+    </div>
+  </header>
+
+  <!-- 4개 분리 탭 네비게이션 -->
+  <nav class="admin-tabs-bar no-print" aria-label="관리자 메뉴 탭">
+    <div class="admin-tabs-inner">
+      <button type="button" class="admin-tab-btn active" data-tab="live">📡 실시간 현황·스크린</button>
+      <button type="button" class="admin-tab-btn" data-tab="sheet">📊 시트 연동·점검</button>
+      <button type="button" class="admin-tab-btn" data-tab="qr">🖨️ QR 포스터 생성</button>
+      <button type="button" class="admin-tab-btn" data-tab="manage">📝 설문 추가·수정·삭제</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- ==================== TAB 1: 기수별 실시간 현황 · 스크린 공유 ==================== -->
+    <div class="admin-tab-panel active" id="tabPanelLive">
+      <section class="card no-print">
+        <div class="card-head">
+          <div class="card-eyebrow">LIVE COHORT MONITOR</div>
+          <h2 class="card-title">기수별 설문 참여 인원 실시간 확인</h2>
+          <p class="card-desc">QR 설문 미제출 인원을 바로 파악하고, 교육 마무리 시간에 기수별 한마디를 대형 스크린에 띄울 수 있습니다.</p>
+        </div>
+
+        <div class="gh-grid">
+          <div>
+            <label class="q-label" for="liveSheetSelect">연도 · 과정 시트 선택</label>
+            <select id="liveSheetSelect">
+              <option value="">불러오는 중...</option>
+            </select>
+          </div>
+          <div>
+            <label class="q-label" for="liveCohortSelect">교육 기수 / 수료날짜 선택</label>
+            <select id="liveCohortSelect">
+              <option value="ALL">전체 기수</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="gh-grid">
+          <div>
+            <label class="q-label" for="liveExpectedInput">수강 정원 (총 교육 인원, 선택)</label>
+            <input type="number" id="liveExpectedInput" min="0" max="500" placeholder="예: 24 (입력 시 미제출 인원 자동 계산)">
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <label class="bq-req-label" style="padding:12px 0;">
+              <input type="checkbox" id="liveAutoToggle" checked> 3초마다 실시간 자동 갱신
+            </label>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn-solid" id="liveRefreshBtn">🔄 지금 새로고침</button>
+          <button type="button" class="btn-accent" id="openScreenBtn">🖥️ 대형 스크린 전체화면 띄우기</button>
+        </div>
+
+        <div class="live-kpi-grid">
+          <div class="live-kpi primary">
+            <div class="live-kpi-label">설문 제출 완료</div>
+            <div class="live-kpi-val" id="liveDoneVal">0명</div>
+          </div>
+          <div class="live-kpi warn">
+            <div class="live-kpi-label">미제출 인원</div>
+            <div class="live-kpi-val" id="liveRemainVal">-</div>
+          </div>
+          <div class="live-kpi">
+            <div class="live-kpi-label">수료 한마디</div>
+            <div class="live-kpi-val" id="liveShoutVal">0건</div>
+          </div>
+        </div>
+
+        <div class="live-progress-wrap" id="liveProgressWrap" style="display:none;">
+          <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--brand-dark);">
+            <span>기수 응답률</span>
+            <span id="liveProgressText">0%</span>
+          </div>
+          <div class="live-progress-bar">
+            <div class="live-progress-fill" id="liveProgressFill"></div>
+          </div>
+        </div>
+
+        <div class="diag-result" id="liveMetaText" style="margin-top:12px;">
+          설문 응답 현황을 불러오는 중입니다...
+        </div>
+      </section>
+
+      <section class="card no-print">
+        <div class="card-head">
+          <div class="card-eyebrow">COHORT SHOUTOUTS PREVIEW</div>
+          <h2 class="card-title">우리 기수 수료 한마디 모아보기</h2>
+          <p class="card-desc">위 <strong>[🖥️ 대형 스크린 전체화면 띄우기]</strong>를 누르면 교실 스크린에 최적화된 화면이 새 창으로 열립니다.</p>
+        </div>
+        <div id="liveShoutoutsList" class="shoutout-preview-list">
+          <div class="builder-empty">아직 등록된 수료 한마디가 없습니다.</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== TAB 2: 구글 시트 연동 · 점검 ==================== -->
+    <div class="admin-tab-panel" id="tabPanelSheet">
+      <section class="card no-print">
+        <div class="card-head">
+          <div class="card-eyebrow">GOOGLE SPREADSHEET</div>
+          <h2 class="card-title">연동된 구글 스프레드시트 바로가기</h2>
+          <p class="card-desc">설문 응답이 연도·과정별로 자동 누적되는 구글 스프레드시트입니다.</p>
+        </div>
+
+        <div class="sheet-link-box" id="sheetLinkBox">
+          <div id="sheetLinkStatus">설정된 구글 스프레드시트 주소를 불러오는 중...</div>
+          <a id="sheetLinkAnchor" class="sheet-link-url" href="#" target="_blank" rel="noopener noreferrer" style="display:none;"></a>
+        </div>
+
+        <div class="btn-row">
+          <a id="openSheetBtn" class="btn-green" href="#" target="_blank" rel="noopener noreferrer">📊 구글 스프레드시트 열기</a>
+          <button type="button" class="btn-outline" id="copySheetUrlBtn">📋 스프레드시트 주소 복사</button>
+        </div>
+      </section>
+
+      <section class="card no-print">
+        <div class="card-head">
+          <div class="card-eyebrow">CONNECTION CHECK</div>
+          <h2 class="card-title">구글 시트 연동 상태 실시간 확인</h2>
+          <p class="card-desc"><code>config.js</code>의 Apps Script 웹 앱 URL로 연결 상태와 실제 데이터 기록을 검증합니다.</p>
+        </div>
+
+        <div class="question">
+          <label class="q-label" for="diagUrl">연동된 구글 Apps Script 웹 앱 URL</label>
+          <input type="text" id="diagUrl" placeholder="https://script.google.com/macros/s/.../exec">
+          <div class="url-hint">연결 상태 확인(Ping)을 누르면 연결된 스프레드시트 주소와 연도·과정별 시트 누적 건수를 바로 조회합니다.</div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn-solid" id="pingBtn">🔍 1. 연결 상태 확인 (Ping)</button>
+          <button type="button" class="btn-accent" id="testSendBtn">🧪 2. 테스트 데이터 1건 전송</button>
+        </div>
+
+        <div class="diag-result" id="diagResult">
+          위 버튼을 눌러 구글 스프레드시트 연결 상태를 확인해 주세요.
+        </div>
+      </section>
+
+      <section class="card no-print">
+        <div class="card-head">
+          <div class="card-eyebrow">SHEET MANAGEMENT</div>
+          <h2 class="card-title">구글 스프레드시트 시트(탭) 직접 삭제</h2>
+          <p class="card-desc">잘못 생성된 과정 시트나 테스트 시트를 구글 스프레드시트에서 바로 삭제하고 요약대시보드를 자동 갱신합니다.</p>
+        </div>
+        <div class="btn-row" style="margin-top:0;margin-bottom:12px;">
+          <button type="button" class="btn-outline" id="sheetManageRefreshBtn">🔄 시트 목록 불러오기</button>
+        </div>
+        <div id="sheetManageList">
+          <div class="builder-empty">위 버튼을 누르거나 연결 상태 확인(Ping) 시 생성된 시트 목록이 표시됩니다.</div>
+        </div>
+        <div class="diag-result" id="sheetManageStatus" style="display:none;"></div>
+      </section>
+    </div>
+
+    <!-- ==================== TAB 3: 강의실 QR 포스터 생성 ==================== -->
+    <div class="admin-tab-panel" id="tabPanelQr">
+      <section class="card no-print">
+        <div class="card-head">
+          <div class="card-eyebrow">QR POSTER GENERATOR</div>
+          <h2 class="card-title">강의실 QR 코드 생성 · A4 인쇄</h2>
+          <p class="card-desc">기수 번호를 함께 넣으면 교육생이 QR을 찍자마자 기수가 자동 입력되어 기수별 집계가 더욱 정확해집니다.</p>
+        </div>
+
+        <div class="question">
+          <label class="q-label" for="baseUrl">배포된 GitHub Pages 기본 주소</label>
+          <input type="text" id="baseUrl" placeholder="예: https://아이디.github.io/저장소명">
+          <div class="url-hint">GitHub Pages 배포 후 접속하면 주소가 자동으로 채워집니다.</div>
+        </div>
+
+        <div class="gh-grid">
+          <div>
+            <label class="q-label" for="targetType">QR 코드 연결 대상</label>
+            <select id="targetType">
+              <option value="portal">통합 메인 (과정 선택)</option>
+              <option value="taxi">개인택시 양수교육 설문 전용</option>
+              <option value="bus">버스양성과정 설문 전용</option>
+              <option value="general">일반과정 설문 전용</option>
+            </select>
+          </div>
+          <div>
+            <label class="q-label" for="qrCohortInput">교육 기수 자동 입력 (선택 · 숫자만)</label>
+            <div class="exp-row">
+              <input type="text" id="qrCohortInput" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="예: 200 (비우면 교육생 직접입력)">
+              <span class="exp-unit">기</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="question" id="coursePickerWrap" style="display:none;">
+          <label class="q-label" for="specificCourse">특정 일반과정 자동 선택 (선택사항)</label>
+          <select id="specificCourse">
+            <option value="">-- 교육생이 직접 과정 선택 --</option>
+          </select>
+          <div class="url-hint">특정 과정을 지정하면 QR 스캔 시 해당 과정이 자동으로 선택된 상태로 열립니다.</div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn-solid" id="printBtn">🖨️ A4 포스터 인쇄</button>
+          <button type="button" class="btn-outline" id="downloadBtn">💾 QR 이미지(PNG) 저장</button>
+          <button type="button" class="btn-outline" id="copyUrlBtn">🔗 설문 링크 복사</button>
+        </div>
+      </section>
+
+      <!-- 인쇄용 A4 포스터 미리보기 -->
+      <section class="poster-card" id="posterCard">
+        <div class="poster-banner">
+          <div class="poster-org" id="posterCenter">화성교통안전체험교육센터</div>
+          <div class="poster-title">모바일 교육 만족도 조사</div>
+        </div>
+        <div class="poster-body">
+          <div class="poster-course" id="posterBadge">전체 교육과정</div>
+          <div class="qr-box" id="qrBox">
+            <span style="color:#94a3b8; font-size:14px;">QR 생성 중...</span>
+          </div>
+          <div class="poster-steps">
+            <span class="poster-step-chip">① 카메라로 QR 스캔</span>
+            <span class="poster-step-chip">② 화면 링크 터치</span>
+            <span class="poster-step-chip">③ 설문 &amp; 한마디 작성</span>
+          </div>
+          <div class="poster-url" id="posterUrl"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== TAB 4: 모든 설문 추가 · 수정 · 삭제 · GitHub 반영 ==================== -->
+    <div class="admin-tab-panel" id="tabPanelManage">
+      <!-- 4-1. 기본 설문 3종 수정 / 숨김 -->
+      <section class="card no-print">
+        <div class="card-head">
+          <div class="card-eyebrow">STEP 1 · EDIT BUILT-IN SURVEYS</div>
+          <h2 class="card-title">기존 기본 설문 3종 수정 · 숨김 관리</h2>
+          <p class="card-desc">개인택시·버스양성·일반과정 설문의 제목, 평가 문항(1~10번), 과정 목록을 수정하거나 새 문항을 추가할 수 있습니다.</p>
+        </div>
+        <div id="builtinSurveysList"></div>
+      </section>
+
+      <!-- 기본 설문 편집기 (수정 버튼 클릭 시 표시) -->
+      <section class="card no-print" id="builtinEditorCard" style="display:none;border:2px solid var(--brand);">
+        <div class="card-head">
+          <div class="card-eyebrow">EDITING BUILT-IN SURVEY</div>
+          <h2 class="card-title" id="builtinEditorHeading">기본 설문 수정</h2>
+          <p class="card-desc">수정 후 <strong>[✓ 기본 설문 수정사항 적용]</strong>을 누른 뒤 맨 아래 <strong>[🚀 GitHub에 바로 저장]</strong>을 눌러주세요.</p>
+        </div>
+
+        <div class="question">
+          <label class="q-label" for="beTitle">설문 제목</label>
+          <input type="text" id="beTitle">
+        </div>
+        <div class="question">
+          <label class="q-label" for="beSubtitle">상단 안내 문구</label>
+          <input type="text" id="beSubtitle">
+        </div>
+
+        <div class="question" id="beCoursesWrap" style="display:none;">
+          <label class="q-label" for="beCourses">일반과정 드롭다운 목록 (줄바꿈으로 구분)</label>
+          <textarea id="beCourses" style="min-height:130px;"></textarea>
+        </div>
+
+        <div class="question">
+          <label class="q-label">0~10점 교육 평가 문항 수정 · 추가</label>
+          <div id="beRatingList"></div>
+          <div class="btn-row">
+            <button type="button" class="btn-outline" id="beAddRatingBtn">+ 평가 문항 추가</button>
+          </div>
+        </div>
+
+        <div class="question">
+          <label class="q-label">마지막 단계 추가 문항 (선택사항)</label>
+          <div id="beExtraList"></div>
+          <div class="btn-row">
+            <button type="button" class="btn-outline" id="beAddExtraBtn">+ 추가 문항 넣기</button>
+          </div>
+        </div>
+
+        <div class="question">
+          <label class="bq-req-label">
+            <input type="checkbox" id="beIncludeShoutout" checked> 마지막 단계에 스크린 공유용 수료 소감(한마디) 포함
+          </label>
+        </div>
+
+        <div class="question">
+          <label class="q-label" for="beShoutoutPrompt">수료 한마디 안내 문구</label>
+          <input type="text" id="beShoutoutPrompt">
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn-solid" id="beApplyBtn">✓ 기본 설문 수정사항 적용</button>
+          <button type="button" class="btn-outline" id="beResetBtn">↺ 원래 기본값으로 복원</button>
+          <button type="button" class="btn-outline" id="beCancelBtn">닫기</button>
+        </div>
+      </section>
+
+      <!-- 4-2. 새 설문 만들기 (다단계 페이지 나누기 지원) -->
+      <section class="card no-print">
+        <div class="card-head">
+          <div class="card-eyebrow">STEP 2 · CREATE CUSTOM SURVEY</div>
+          <h2 class="card-title">새 설문 만들기 (다단계 · 글/객관식/중복선택)</h2>
+          <p class="card-desc"><strong>[📄 + 다음 단계 나누기]</strong>를 중간에 넣으면 버스·택시 설문처럼 '다음 단계 →'로 넘어가는 설문을 만들 수 있습니다.</p>
+        </div>
+
+        <div class="question">
+          <label class="q-label" for="builderTitle">새 설문 제목<span class="required">*</span></label>
+          <input type="text" id="builderTitle" placeholder="예: 2026년 어린이통학버스 안전교육 만족도 조사">
+        </div>
+        <div class="gh-grid">
+          <div>
+            <label class="q-label" for="builderBadge">배지 이름</label>
+            <input type="text" id="builderBadge" value="추가 설문" placeholder="예: 특별교육">
+          </div>
+          <div>
+            <label class="q-label" for="builderDesc">안내 문구</label>
+            <input type="text" id="builderDesc" placeholder="예: 약 1~2분 소요됩니다.">
+          </div>
+        </div>
+
+        <div class="std-fields-box">
+          <label class="q-label" style="margin-bottom:4px;">기본 틀 · 포함할 항목 선택</label>
+          <div class="url-hint" style="margin-top:0;">교육과정·수료날짜·기수·교육번호·생년월일·성별·운전경력 및 마지막 단계 수료 소감을 체크해 원하는 대로 설문 틀을 구성할 수 있습니다.</div>
+
+          <div class="std-preset-row">
+            <button type="button" class="mini-btn" id="stdPresetDefaultBtn">✓ 기본 6종 선택</button>
+            <button type="button" class="mini-btn" id="stdPresetAllBtn">✓ 전체 선택 (운전경력 포함)</button>
+            <button type="button" class="mini-btn" id="stdPresetNoneBtn">✕ 기본틀 모두 해제</button>
+          </div>
+
+          <div class="std-fields-grid">
+            <label class="std-field-chip checked">
+              <input type="checkbox" id="sfCourseSelect" checked>
+              <div class="std-field-chip-body">
+                <strong>교육과정 선택</strong>
+                <span>버스·화물·택시·일반기본 등 드롭다운</span>
+              </div>
+            </label>
+            <label class="std-field-chip checked">
+              <input type="checkbox" id="sfEduDate" checked>
+              <div class="std-field-chip-body">
+                <strong>교육 수료 날짜</strong>
+                <span>날짜 선택 (오늘 수료일 자동 기본값)</span>
+              </div>
+            </label>
+            <label class="std-field-chip checked">
+              <input type="checkbox" id="sfCohort" checked>
+              <div class="std-field-chip-body">
+                <strong>교육 기수</strong>
+                <span>숫자만 입력 (예: 200기, QR 연동)</span>
+              </div>
+            </label>
+            <label class="std-field-chip checked">
+              <input type="checkbox" id="sfTraineeNo" checked>
+              <div class="std-field-chip-body">
+                <strong>교육 번호</strong>
+                <span>숫자만 입력 (예: 1번)</span>
+              </div>
+            </label>
+            <label class="std-field-chip checked">
+              <input type="checkbox" id="sfBirthDate" checked>
+              <div class="std-field-chip-body">
+                <strong>생년월일</strong>
+                <span>주민번호 앞 6자리 (만 20~120세 자동 계산)</span>
+              </div>
+            </label>
+            <label class="std-field-chip checked">
+              <input type="checkbox" id="sfGender" checked>
+              <div class="std-field-chip-body">
+                <strong>성별</strong>
+                <span>남자 / 여자 선택</span>
+              </div>
+            </label>
+            <label class="std-field-chip">
+              <input type="checkbox" id="sfBizCareer">
+              <div class="std-field-chip-body">
+                <strong>사업용 차량 운전경력</strong>
+                <span>차종 중복선택 + 경력(년·개월 선택)</span>
+              </div>
+            </label>
+            <label class="std-field-chip">
+              <input type="checkbox" id="sfPrivCareer">
+              <div class="std-field-chip-body">
+                <strong>자가용 운전경력</strong>
+                <span>자가용 운전경력(년·개월 선택)</span>
+              </div>
+            </label>
+            <label class="std-field-chip">
+              <input type="checkbox" id="sfIncludeShoutout">
+              <div class="std-field-chip-body">
+                <strong>💬 스크린 공유용 수료 소감</strong>
+                <span>마지막 단계 · 익명/별명 한마디 (필요 시만 추가)</span>
+              </div>
+            </label>
+            <label class="std-field-chip checked">
+              <input type="checkbox" id="sfSeparateBasicStep" checked>
+              <div class="std-field-chip-body">
+                <strong>📄 기초정보 1단계 분리</strong>
+                <span>기본 항목 응답 후 '다음 단계 →'로 본 설문 이동</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="question" id="sfCoursesWrap" style="margin-top:12px;margin-bottom:0;">
+            <label class="q-label" for="sfCourses" style="font-size:13.5px;">선택 가능한 교육과정 목록 (줄바꿈으로 구분 · 자유 수정 가능)</label>
+            <textarea id="sfCourses" style="min-height:110px;"></textarea>
+          </div>
+        </div>
+
+        <div class="question">
+          <label class="q-label">설문 문항 &amp; 단계 구성</label>
+          <div id="builderQuestionsList"></div>
+          <div class="btn-row">
+            <button type="button" class="btn-outline" id="addQuestionBtn">+ 문항 추가</button>
+            <button type="button" class="btn-outline" id="addPageBreakBtn">📄 + 다음 단계 나누기</button>
+            <button type="button" class="btn-outline" id="previewSurveyBtn">👁️ 설문 미리보기</button>
+            <button type="button" class="btn-solid" id="addToListBtn">✓ 아래 등록 목록에 추가</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4-3. 등록 목록 및 GitHub 반영 -->
+      <section class="card no-print">
+        <div class="card-head">
+          <div class="card-eyebrow">STEP 3 · PUBLISH TO GITHUB</div>
+          <h2 class="card-title">추가 설문 목록 관리 및 GitHub 바로 반영</h2>
+          <p class="card-desc">추가·수정·삭제한 내용을 GitHub에 저장하면 실제 사이트, QR 포스터, 구글 시트에 자동 반영됩니다.</p>
+        </div>
+
+        <div class="question">
+          <label class="q-label">현재 등록된 추가 설문 목록 (수정 · 삭제)</label>
+          <div id="savedSurveysList"></div>
+        </div>
+
+        <div class="gh-grid">
+          <div>
+            <label class="q-label" for="ghOwner" style="font-size:13.5px;">GitHub 아이디 (자동 감지)</label>
+            <input type="text" id="ghOwner" placeholder="예: 0319dcseo-gif">
+          </div>
+          <div>
+            <label class="q-label" for="ghRepo" style="font-size:13.5px;">저장소 이름 (자동 감지)</label>
+            <input type="text" id="ghRepo" placeholder="예: tshwaseong_survey">
+          </div>
+        </div>
+
+        <div class="question">
+          <label class="q-label" for="ghToken" style="font-size:13.5px;">GitHub Personal Access Token (내 PC 브라우저에만 저장, 코드에 미포함)</label>
+          <input type="password" id="ghToken" placeholder="github_pat_... 또는 ghp_..." autocomplete="off">
+          <label class="bq-req-label" style="margin-top:8px;">
+            <input type="checkbox" id="ghRemember"> 이 PC 브라우저에 토큰 기억하기
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn-outline" id="syncFromGithubBtn">🔄 GitHub 목록 불러오기</button>
+          <button type="button" class="btn-accent" id="publishGithubBtn">🚀 GitHub에 바로 저장 · 배포하기</button>
+          <button type="button" class="btn-outline" id="downloadJsonBtn">💾 surveys.json 다운로드</button>
+        </div>
+
+        <div class="diag-result" id="ghPublishStatus">
+          설문을 추가·수정·삭제한 뒤 <strong>[🚀 GitHub에 바로 저장 · 배포하기]</strong>를 누르면 실제 사이트에 자동 반영됩니다.
+        </div>
+
+        <details class="token-guide">
+          <summary style="cursor:pointer;font-weight:800;color:var(--brand);">🔑 GitHub Token 만료 기간(7일 → 1년 또는 만료 없음) 설정 방법</summary>
+          <ol>
+            <li><strong>방법 A (최대 1년 유지)</strong>: GitHub → Settings → Developer settings → <strong>Fine-grained tokens</strong> → <strong>Expiration</strong>을 <strong>Custom (최대 366일)</strong>로 설정 → 저장소 1개만 선택 → <strong>Contents: Read and write</strong></li>
+            <li><strong>방법 B (화성센터 전용 계정 · 만료 없음)</strong>: GitHub → Settings → Developer settings → <strong>Tokens (classic)</strong> → <strong>Expiration: No expiration (만료 없음)</strong> → <code>public_repo</code> 체크 후 발급</li>
+          </ol>
+        </details>
+      </section>
+    </div>
+
+    <div class="no-print" style="text-align:center;margin-top:10px;">
+      <a class="back-link" href="./">← 설문 메인 화면으로 돌아가기</a>
+    </div>
+  </main>
+</div>
+
+<script src="./config.js"></script>
+<script src="./assets/survey.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="./assets/admin-builder.js"></script>
+<script>
+(function () {
+  var config = window.SURVEY_CONFIG || {};
+  var expectedPw = String(config.ADMIN_PASSWORD || '1234');
+  var authGate = document.getElementById('authGate');
+  var adminApp = document.getElementById('adminApp');
+  var gatePwInput = document.getElementById('gatePwInput');
+  var gatePwErr = document.getElementById('gatePwErr');
+  var initialized = false;
+
+  function unlock() {
+    authGate.classList.add('hidden');
+    adminApp.classList.remove('hidden');
+    if (!initialized) {
+      initialized = true;
+      initAdminTools();
+    }
+  }
+
+  function tryGateUnlock() {
+    if (gatePwInput.value === expectedPw) {
+      sessionStorage.setItem('hs_admin_auth', 'ok');
+      unlock();
+    } else {
+      gatePwErr.classList.add('show');
+      gatePwInput.select();
+    }
+  }
+
+  if (sessionStorage.getItem('hs_admin_auth') === 'ok') {
+    unlock();
+  } else {
+    setTimeout(function () { gatePwInput.focus(); }, 60);
+  }
+
+  document.getElementById('gateUnlockBtn').addEventListener('click', tryGateUnlock);
+  gatePwInput.addEventListener('keydown', function (e) {
+    gatePwErr.classList.remove('show');
+    if (e.key === 'Enter') tryGateUnlock();
+  });
+
+  document.getElementById('lockOutBtn').addEventListener('click', function () {
+    sessionStorage.removeItem('hs_admin_auth');
+    window.location.href = './';
+  });
+
+  function initAdminTools() {
+    var centerName = config.CENTER_NAME || '화성교통안전체험교육센터';
+    document.getElementById('centerNameTop').textContent = centerName;
+    document.getElementById('posterCenter').textContent = centerName;
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function normalizePositiveIntStr(val) {
+      var digits = String(val || '').replace(/\D+/g, '');
+      if (!digits) return '';
+      var num = parseInt(digits, 10);
+      if (isNaN(num) || num <= 0) return '';
+      return String(num);
+    }
+
+    function validGasUrl(u) {
+      return (
+        typeof u === 'string' &&
+        u.indexOf('https://script.google.com/macros/s/') === 0 &&
+        u.indexOf('YOUR_GOOGLE_APPS_SCRIPT') === -1
+      );
+    }
+
+    var jsonpSeq = 0;
+    function jsonpRequest(url, onSuccess, onError) {
+      var cbName = 'hsAdminCb_' + Date.now() + '_' + (++jsonpSeq);
+      var script = document.createElement('script');
+      var timer = setTimeout(function () {
+        cleanup();
+        onError('응답 시간 초과 (배포 URL 또는 액세스 권한 "모든 사용자" 설정 확인)');
+      }, 10000);
+
+      function cleanup() {
+        clearTimeout(timer);
+        if (script.parentNode) script.parentNode.removeChild(script);
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+      }
+
+      window[cbName] = function (data) {
+        cleanup();
+        onSuccess(data);
+      };
+      script.onerror = function () {
+        cleanup();
+        onError('웹 앱에 연결할 수 없습니다.');
+      };
+      script.src = url + (url.indexOf('?') > -1 ? '&' : '?') + 'callback=' + cbName;
+      document.body.appendChild(script);
+    }
+
+    function postGasAdminAction(payload) {
+      var url = (document.getElementById('diagUrl').value || config.SHEET_URL || '').trim();
+      if (!validGasUrl(url)) {
+        return Promise.reject(new Error('config.js에 유효한 구글 Apps Script URL이 설정되지 않았습니다.'));
+      }
+      return fetch(url, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (data) {
+          if (!data || !data.ok) {
+            throw new Error((data && data.error) || '처리 중 오류가 발생했습니다.');
+          }
+          return data;
+        });
+    }
+
+    // ==================== 탭 전환 ====================
+    var tabBtns = Array.prototype.slice.call(document.querySelectorAll('.admin-tab-btn'));
+    var tabMap = {
+      live: document.getElementById('tabPanelLive'),
+      sheet: document.getElementById('tabPanelSheet'),
+      qr: document.getElementById('tabPanelQr'),
+      manage: document.getElementById('tabPanelManage')
+    };
+    var activeTabKey = 'live';
+
+    function activateTab(tabKey) {
+      activeTabKey = tabKey;
+      tabBtns.forEach(function (b) {
+        b.classList.toggle('active', b.dataset.tab === tabKey);
+      });
+      Object.keys(tabMap).forEach(function (k) {
+        tabMap[k].classList.toggle('active', k === tabKey);
+      });
+      if (tabKey === 'qr') renderQr();
+      if (tabKey === 'live') fetchLiveMonitor({ manual: true });
+      if (tabKey === 'sheet') loadSheetManageList();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    tabBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        activateTab(btn.dataset.tab);
+      });
+    });
+
+    // ==================== TAB 1: 실시간 현황 · 스크린 ====================
+    var liveSheetSelect = document.getElementById('liveSheetSelect');
+    var liveCohortSelect = document.getElementById('liveCohortSelect');
+    var liveExpectedInput = document.getElementById('liveExpectedInput');
+    var liveAutoToggle = document.getElementById('liveAutoToggle');
+    var liveTimerId = null;
+
+    var liveState = {
+      sheet: '',
+      cohortKey: '',
+      reqSeq: 0,
+      abortCtrl: null,
+      inFlight: false,
+      sheetSig: '',
+      cohortSig: '',
+      lastData: null,
+      sheetCache: {}
+    };
+
+    var savedExpected = localStorage.getItem('hs_live_expected') || '';
+    if (savedExpected) liveExpectedInput.value = savedExpected;
+
+    function buildCohortViewFromSheetData(sheetData, requestedCohortKey) {
+      var cohorts = (sheetData && sheetData.cohorts) || [];
+      var targetCohort = requestedCohortKey;
+      if (!targetCohort) {
+        targetCohort = cohorts.length > 0 ? cohorts[0].key : 'ALL';
+      }
+      if (targetCohort !== 'ALL') {
+        var foundCohort = null;
+        for (var i = 0; i < cohorts.length; i++) {
+          if (cohorts[i].key === targetCohort) {
+            foundCohort = cohorts[i];
+            break;
+          }
+        }
+        if (!foundCohort) {
+          targetCohort = cohorts.length > 0 ? cohorts[0].key : 'ALL';
+        }
+      }
+
+      // 신버전 Code.gs (allShoutouts 포함)가 반환된 경우 0ms 로컬 필터링
+      if (Array.isArray(sheetData.allShoutouts)) {
+        var activeObj = null;
+        if (targetCohort !== 'ALL') {
+          for (var j = 0; j < cohorts.length; j++) {
+            if (cohorts[j].key === targetCohort) {
+              activeObj = cohorts[j];
+              break;
+            }
+          }
+        }
+        var filteredShoutouts = targetCohort === 'ALL'
+          ? sheetData.allShoutouts
+          : sheetData.allShoutouts.filter(function (s) { return s.cohortKey === targetCohort; });
+
+        return {
+          selectedCohort: targetCohort,
+          totalCount: targetCohort === 'ALL'
+            ? (sheetData.sheetTotalCount !== undefined ? sheetData.sheetTotalCount : sheetData.totalCount || 0)
+            : (activeObj ? activeObj.count : 0),
+          avgScore: targetCohort === 'ALL'
+            ? (sheetData.sheetAvgScore !== undefined ? sheetData.sheetAvgScore : sheetData.avgScore)
+            : (activeObj ? (activeObj.avgScore !== undefined ? activeObj.avgScore : null) : null),
+          latestSubmitTime: targetCohort === 'ALL'
+            ? (sheetData.sheetLatestSubmitTime || sheetData.latestSubmitTime || '')
+            : (activeObj ? (activeObj.latestSubmitTime || activeObj.latestTime || '') : ''),
+          shoutouts: filteredShoutouts
+        };
+      }
+
+      // 구버전 Code.gs 호환 폴백
+      return {
+        selectedCohort: sheetData.selectedCohort || 'ALL',
+        totalCount: sheetData.totalCount || 0,
+        avgScore: sheetData.avgScore !== undefined ? sheetData.avgScore : null,
+        latestSubmitTime: sheetData.latestSubmitTime || '',
+        shoutouts: sheetData.shoutouts || []
+      };
+    }
+
+    function updateLiveKpi(viewData) {
+      if (!viewData) return;
+      var totalDone = viewData.totalCount || 0;
+      var expected = parseInt(liveExpectedInput.value || '0', 10) || 0;
+      var shoutouts = viewData.shoutouts || [];
+
+      document.getElementById('liveDoneVal').textContent = totalDone + '명';
+      document.getElementById('liveShoutVal').textContent = shoutouts.length + '건';
+
+      var remainEl = document.getElementById('liveRemainVal');
+      var progWrap = document.getElementById('liveProgressWrap');
+      if (expected > 0) {
+        var remain = Math.max(0, expected - totalDone);
+        var pct = Math.min(100, Math.round((totalDone / expected) * 100));
+        remainEl.textContent = remain + '명';
+        progWrap.style.display = 'block';
+        document.getElementById('liveProgressText').textContent = totalDone + ' / ' + expected + '명 (' + pct + '%)';
+        document.getElementById('liveProgressFill').style.width = pct + '%';
+      } else {
+        remainEl.textContent = '정원 미입력';
+        progWrap.style.display = 'none';
+      }
+    }
+
+    function fetchLiveMonitor(opts) {
+      var isAuto = !!(opts && opts.auto);
+      if (isAuto) {
+        if (liveState.inFlight) return;
+        if (document.activeElement === liveSheetSelect || document.activeElement === liveCohortSelect) return;
+      }
+
+      var url = (document.getElementById('diagUrl').value || config.SHEET_URL || '').trim();
+      var metaEl = document.getElementById('liveMetaText');
+      if (!validGasUrl(url)) {
+        metaEl.className = 'diag-result err';
+        metaEl.textContent = '⚠️ config.js에 구글 Apps Script 웹 앱 URL이 연결되지 않았습니다. [📊 시트 연동·점검] 탭에서 먼저 확인해 주세요.';
+        return;
+      }
+
+      var reqSeq = ++liveState.reqSeq;
+      if (liveState.abortCtrl && typeof liveState.abortCtrl.abort === 'function') {
+        try { liveState.abortCtrl.abort(); } catch (e) {}
+      }
+      liveState.abortCtrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      liveState.inFlight = true;
+
+      var query = '?action=live';
+      if (liveState.sheet) query += '&sheet=' + encodeURIComponent(liveState.sheet);
+      if (liveState.cohortKey) query += '&cohortKey=' + encodeURIComponent(liveState.cohortKey);
+
+      function runJsonpFallback() {
+        jsonpRequest(
+          url + query,
+          function (data) {
+            if (reqSeq !== liveState.reqSeq) return;
+            liveState.inFlight = false;
+            renderLiveMonitor(data, reqSeq, false);
+          },
+          function (errMsg) {
+            if (reqSeq !== liveState.reqSeq) return;
+            liveState.inFlight = false;
+            metaEl.className = 'diag-result err';
+            metaEl.innerHTML =
+              '❌ 실시간 데이터를 불러오지 못했습니다 (' + esc(errMsg) + ').<br>' +
+              '최신 <code>Code.gs</code>를 구글 Apps Script에 붙여넣고 <strong>[배포 관리 → 새 버전 배포]</strong>를 완료했는지 확인해 주세요.';
+          }
+        );
+      }
+
+      if (window.location.protocol === 'file:') {
+        runJsonpFallback();
+        return;
+      }
+
+      var fetchOpts = { method: 'GET', redirect: 'follow' };
+      if (liveState.abortCtrl) fetchOpts.signal = liveState.abortCtrl.signal;
+
+      fetch(url + query, fetchOpts)
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (data) {
+          if (reqSeq !== liveState.reqSeq) return;
+          liveState.inFlight = false;
+          renderLiveMonitor(data, reqSeq, false);
+        })
+        .catch(function (err) {
+          if (reqSeq !== liveState.reqSeq) return;
+          if (err && err.name === 'AbortError') return;
+          runJsonpFallback();
+        });
+    }
+
+    function renderLiveMonitor(data, reqSeq, fromCache) {
+      if (!fromCache && reqSeq !== undefined && reqSeq !== liveState.reqSeq) return;
+
+      var metaEl = document.getElementById('liveMetaText');
+      if (!data || !data.ok) {
+        metaEl.className = 'diag-result err';
+        metaEl.textContent = '❌ 서버 응답 오류: ' + JSON.stringify(data);
+        return;
+      }
+
+      var curSheet = data.selectedSheet || '';
+      if (!fromCache && curSheet) {
+        liveState.sheetCache[curSheet] = data;
+      }
+
+      var requestedCohort = fromCache ? liveState.cohortKey : (liveState.cohortKey || data.selectedCohort || '');
+      var view = buildCohortViewFromSheetData(data, requestedCohort);
+      var curCohort = view.selectedCohort;
+
+      liveState.lastData = data;
+      liveState.lastView = view;
+      liveState.sheet = curSheet;
+      liveState.cohortKey = curCohort;
+
+      var sheetsArr = data.sheets || [];
+      if (!fromCache && sheetsArr.length > 0 && typeof renderSheetManageList === 'function') {
+        renderSheetManageList(sheetsArr);
+      }
+
+      // 시트 드롭다운 갱신 (열려있거나 목록이 동일할 때 DOM 재작성 방지)
+      var newSheetSig = sheetsArr.map(function (sh) { return sh.name + '=' + sh.count; }).join('|');
+      if (document.activeElement !== liveSheetSelect) {
+        if (newSheetSig !== liveState.sheetSig || liveSheetSelect.options.length === 0) {
+          liveSheetSelect.innerHTML = '';
+          if (sheetsArr.length === 0) {
+            liveSheetSelect.innerHTML = '<option value="">생성된 과정 시트 없음</option>';
+          } else {
+            sheetsArr.forEach(function (sh) {
+              var opt = document.createElement('option');
+              opt.value = sh.name;
+              opt.textContent = sh.name + ' (' + sh.count + '명)';
+              liveSheetSelect.appendChild(opt);
+            });
+          }
+          liveState.sheetSig = newSheetSig;
+        }
+        if (curSheet && liveSheetSelect.value !== curSheet) {
+          liveSheetSelect.value = curSheet;
+        }
+      }
+
+      // 기수 드롭다운 갱신 (열려있거나 목록이 동일할 때 DOM 재작성 방지)
+      var cohortsArr = data.cohorts || [];
+      var newCohortSig = curSheet + '::' + cohortsArr.map(function (c) {
+        return c.key + '=' + c.count + ':' + c.shoutoutCount;
+      }).join('|');
+      if (document.activeElement !== liveCohortSelect) {
+        if (newCohortSig !== liveState.cohortSig || liveCohortSelect.options.length === 0) {
+          liveCohortSelect.innerHTML = '<option value="ALL">전체 기수 합계</option>';
+          cohortsArr.forEach(function (c) {
+            var opt = document.createElement('option');
+            opt.value = c.key;
+            opt.textContent = c.label + ' · ' + c.count + '명 (한마디 ' + c.shoutoutCount + '건)';
+            liveCohortSelect.appendChild(opt);
+          });
+          liveState.cohortSig = newCohortSig;
+        }
+        if (liveCohortSelect.value !== curCohort) {
+          liveCohortSelect.value = curCohort;
+        }
+      }
+
+      updateLiveKpi(view);
+
+      metaEl.className = 'diag-result ok';
+      metaEl.innerHTML =
+        '✅ <strong>' + esc(curSheet || '과정 없음') + '</strong> 실시간 연동 중 · ' +
+        (view.avgScore !== null && view.avgScore !== undefined ? ('평균 점수 <strong>' + view.avgScore + '점</strong> · ') : '') +
+        (fromCache ? '즉시 전환됨 · ' : '마지막 확인 ' + esc(data.serverTime || '')) +
+        (view.latestSubmitTime ? (' (최근 제출: ' + esc(view.latestSubmitTime) + ')') : '');
+
+      var shoutouts = view.shoutouts || [];
+      var listEl = document.getElementById('liveShoutoutsList');
+      if (shoutouts.length === 0) {
+        listEl.innerHTML = '<div class="builder-empty">선택한 기수에 등록된 수료 한마디가 아직 없습니다.</div>';
+      } else {
+        listEl.innerHTML = shoutouts.map(function (s) {
+          return (
+            '<div class="shoutout-preview-item">' +
+              '<div class="shoutout-preview-msg">' + esc(s.message) + '</div>' +
+              '<div class="shoutout-preview-meta">' +
+                '<span>💬 ' + esc(s.author || '익명') + (s.cohort ? ' · ' + esc(s.cohort) : '') + '</span>' +
+                '<span>' + esc(s.time || '') + '</span>' +
+              '</div>' +
+              '<div class="live-action-row">' +
+                '<button type="button" class="live-del-btn" data-live-act="clearShoutout" data-sheet="' + esc(curSheet) + '" data-row="' + (s.rowNum || '') + '" data-time="' + esc(s.time || '') + '">🗑️ 한마디 삭제</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+    }
+
+    function handleLiveMutationClick(e) {
+      var btn = e.target.closest('button[data-live-act]');
+      if (!btn) return;
+      var act = btn.dataset.liveAct;
+      if (act !== 'clearShoutout') return;
+      var sheetName = btn.dataset.sheet;
+      var rowNum = btn.dataset.row;
+      var expectedTime = btn.dataset.time;
+
+      if (!sheetName) return;
+      if (!rowNum && !expectedTime) {
+        alert('구글 Apps Script(Code.gs)를 최신 버전으로 재배포한 후 삭제할 수 있습니다.');
+        return;
+      }
+
+      if (!confirm('이 "수료 한마디" 내용만 구글 스프레드시트에서 삭제할까요?\n(설문 통계는 익명으로 유지됩니다)')) return;
+
+      var prevTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '삭제 중...';
+
+      postGasAdminAction({
+        action: 'clearShoutout',
+        sheetName: sheetName,
+        rowNum: rowNum,
+        expectedTime: expectedTime
+      })
+        .then(function () {
+          delete liveState.sheetCache[sheetName];
+          liveState.sheetSig = '';
+          liveState.cohortSig = '';
+          fetchLiveMonitor({ manual: true });
+        })
+        .catch(function (err) {
+          btn.disabled = false;
+          btn.textContent = prevTxt;
+          alert('❌ 삭제 실패: ' + err.message + '\n\n구글 Apps Script에서 Code.gs를 업데이트한 뒤 [배포 관리 → 새 버전 배포]를 진행했는지 확인해 주세요.');
+        });
+    }
+
+    document.getElementById('liveShoutoutsList').addEventListener('click', handleLiveMutationClick);
+
+    function restartLiveTimer() {
+      if (liveTimerId) clearInterval(liveTimerId);
+      if (liveAutoToggle.checked) {
+        liveTimerId = setInterval(function () {
+          if (activeTabKey === 'live') fetchLiveMonitor({ auto: true });
+        }, 3000);
+      }
+    }
+
+    liveSheetSelect.addEventListener('change', function () {
+      liveState.sheet = this.value;
+      liveState.cohortKey = '';
+      liveState.cohortSig = '';
+      this.blur();
+      restartLiveTimer();
+
+      if (liveState.sheetCache[liveState.sheet]) {
+        renderLiveMonitor(liveState.sheetCache[liveState.sheet], liveState.reqSeq, true);
+      } else {
+        var metaEl = document.getElementById('liveMetaText');
+        metaEl.className = 'diag-result';
+        metaEl.textContent = '⏳ "' + liveState.sheet + '" 데이터를 불러오는 중...';
+      }
+      fetchLiveMonitor({ manual: true });
+    });
+    liveCohortSelect.addEventListener('change', function () {
+      liveState.cohortKey = this.value;
+      this.blur();
+      restartLiveTimer();
+
+      var cached = liveState.sheetCache[liveState.sheet];
+      if (cached && Array.isArray(cached.allShoutouts)) {
+        renderLiveMonitor(cached, liveState.reqSeq, true);
+        return;
+      }
+      fetchLiveMonitor({ manual: true });
+    });
+    liveExpectedInput.addEventListener('input', function () {
+      localStorage.setItem('hs_live_expected', this.value);
+      if (liveState.lastView) updateLiveKpi(liveState.lastView);
+    });
+    liveAutoToggle.addEventListener('change', restartLiveTimer);
+    document.getElementById('liveRefreshBtn').addEventListener('click', function () {
+      fetchLiveMonitor({ manual: true });
+    });
+
+    document.getElementById('openScreenBtn').addEventListener('click', function () {
+      var expected = parseInt(liveExpectedInput.value || '0', 10) || 0;
+      var qrInfo = buildTargetInfo();
+      var url =
+        './screen.html?sheet=' + encodeURIComponent(liveState.sheet || liveSheetSelect.value || '') +
+        '&cohortKey=' + encodeURIComponent(liveState.cohortKey || liveCohortSelect.value || 'ALL') +
+        (expected > 0 ? '&expected=' + expected : '') +
+        '&qrUrl=' + encodeURIComponent(qrInfo.url);
+      window.open(url, '_blank');
+    });
+
+    // ==================== TAB 2: 구글 시트 연동 점검 ====================
+    var diagUrlEl = document.getElementById('diagUrl');
+    var diagResultEl = document.getElementById('diagResult');
+    var sheetLinkBox = document.getElementById('sheetLinkBox');
+    var sheetLinkStatus = document.getElementById('sheetLinkStatus');
+    var sheetLinkAnchor = document.getElementById('sheetLinkAnchor');
+    var openSheetBtn = document.getElementById('openSheetBtn');
+    var currentSpreadsheetUrl = '';
+
+    diagUrlEl.value = config.SHEET_URL || '';
+
+    function validSpreadsheetUrl(u) {
+      return (
+        typeof u === 'string' &&
+        u.indexOf('https://docs.google.com/spreadsheets/') === 0 &&
+        u.indexOf('YOUR_GOOGLE_SPREADSHEET') === -1
+      );
+    }
+
+    function renderSpreadsheetLink(url, label) {
+      if (validSpreadsheetUrl(url)) {
+        currentSpreadsheetUrl = url;
+        sheetLinkBox.classList.remove('unset');
+        sheetLinkStatus.textContent = label || '✅ 연동된 구글 스프레드시트 주소:';
+        sheetLinkAnchor.textContent = url;
+        sheetLinkAnchor.href = url;
+        sheetLinkAnchor.style.display = 'block';
+        openSheetBtn.href = url;
+        openSheetBtn.style.opacity = '1';
+        openSheetBtn.style.pointerEvents = 'auto';
+      } else {
+        currentSpreadsheetUrl = '';
+        sheetLinkBox.classList.add('unset');
+        sheetLinkStatus.innerHTML =
+          '⚠️ 아직 <code>config.js</code>의 <code>SPREADSHEET_URL</code>이 입력되지 않았습니다.<br>' +
+          '<code>config.js</code>에 구글 시트 주소를 입력하거나, 아래 <strong>연결 상태 확인(Ping)</strong>을 누르면 시트 주소가 자동으로 표시됩니다.';
+        sheetLinkAnchor.style.display = 'none';
+        openSheetBtn.href = '#';
+        openSheetBtn.style.opacity = '0.5';
+        openSheetBtn.style.pointerEvents = 'none';
+      }
+    }
+
+    renderSpreadsheetLink(config.SPREADSHEET_URL || '');
+
+    document.getElementById('copySheetUrlBtn').addEventListener('click', function () {
+      if (!currentSpreadsheetUrl) {
+        alert('설정된 구글 스프레드시트 URL이 없습니다. 먼저 config.js를 입력하거나 Ping 확인을 눌러주세요.');
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(currentSpreadsheetUrl).then(function () {
+          alert('구글 스프레드시트 주소가 복사되었습니다:\n' + currentSpreadsheetUrl);
+        });
+      } else {
+        prompt('아래 스프레드시트 주소를 복사해 주세요:', currentSpreadsheetUrl);
+      }
+    });
+
+    function showDiag(type, html) {
+      diagResultEl.className = 'diag-result' + (type ? ' ' + type : '');
+      diagResultEl.innerHTML = html;
+    }
+
+    var sheetManageListEl = document.getElementById('sheetManageList');
+    var sheetManageStatusEl = document.getElementById('sheetManageStatus');
+
+    function renderSheetManageList(sheets) {
+      if (!sheetManageListEl) return;
+      if (!Array.isArray(sheets) || sheets.length === 0) {
+        sheetManageListEl.innerHTML = '<div class="builder-empty">삭제 가능한 과정/설문 시트가 아직 없습니다.</div>';
+        return;
+      }
+      sheetManageListEl.innerHTML = sheets.map(function (sh) {
+        return (
+          '<div class="sheet-manage-row">' +
+            '<div class="sheet-manage-info">' +
+              '<strong>📊 ' + esc(sh.name) + '</strong>' +
+              '<span>누적 응답 ' + esc(sh.count) + '명</span>' +
+            '</div>' +
+            '<button type="button" class="live-del-btn danger" data-del-sheet="' + esc(sh.name) + '" data-del-count="' + esc(sh.count) + '">🗑️ 시트 삭제</button>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function loadSheetManageList() {
+      var url = (diagUrlEl.value || config.SHEET_URL || '').trim();
+      if (!validGasUrl(url)) return;
+      fetch(url + '?action=ping', { method: 'GET', redirect: 'follow' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (res) {
+          if (res && res.ok) {
+            if (res.spreadsheetUrl) {
+              renderSpreadsheetLink(res.spreadsheetUrl, '✅ 실시간 확인된 연동 스프레드시트 (' + res.spreadsheetName + '):');
+            }
+            renderSheetManageList(res.sheets || []);
+          }
+        })
+        .catch(function () {
+          jsonpRequest(url + '?action=ping', function (res) {
+            if (res && res.ok) {
+              renderSheetManageList(res.sheets || []);
+            }
+          }, function () {});
+        });
+    }
+
+    document.getElementById('sheetManageRefreshBtn').addEventListener('click', loadSheetManageList);
+
+    sheetManageListEl.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-del-sheet]');
+      if (!btn) return;
+      var sheetName = btn.dataset.delSheet;
+      var count = btn.dataset.delCount || '0';
+      if (!confirm('⚠️ 구글 스프레드시트에서 "' + sheetName + '" 시트(응답 ' + count + '명 포함)를 완전히 삭제할까요?\n\n삭제 후 요약대시보드도 자동 갱신되며, 되돌릴 수 없습니다.')) {
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '삭제 중...';
+      sheetManageStatusEl.style.display = 'block';
+      sheetManageStatusEl.className = 'diag-result';
+      sheetManageStatusEl.textContent = '⏳ "' + sheetName + '" 시트를 삭제하는 중입니다...';
+
+      postGasAdminAction({ action: 'deleteSheet', sheetName: sheetName })
+        .then(function (res) {
+          var deleted = (res.deletedSheets && res.deletedSheets.length > 0)
+            ? res.deletedSheets.join(', ')
+            : sheetName;
+          sheetManageStatusEl.className = 'diag-result ok';
+          sheetManageStatusEl.innerHTML = '✅ <strong>' + esc(deleted) + '</strong> 시트가 구글 스프레드시트에서 삭제되었고 요약대시보드가 갱신되었습니다.';
+          if (liveState.sheet === sheetName) {
+            liveState.sheet = '';
+            liveState.cohortKey = '';
+          }
+          delete liveState.sheetCache[sheetName];
+          liveState.sheetSig = '';
+          liveState.cohortSig = '';
+          loadSheetManageList();
+        })
+        .catch(function (err) {
+          btn.disabled = false;
+          btn.textContent = '🗑️ 시트 삭제';
+          sheetManageStatusEl.className = 'diag-result err';
+          sheetManageStatusEl.textContent = '❌ 시트 삭제 실패: ' + err.message;
+        });
+    });
+
+    function handlePingResult(res) {
+      if (!res || !res.ok) {
+        showDiag('err', '❌ 서버 응답 오류: ' + JSON.stringify(res));
+        return;
+      }
+      if (res.spreadsheetUrl) {
+        renderSpreadsheetLink(res.spreadsheetUrl, '✅ 실시간 확인된 연동 스프레드시트 (' + res.spreadsheetName + '):');
+      }
+      renderSheetManageList(res.sheets || []);
+      var sheetItems = '';
+      if (Array.isArray(res.sheets) && res.sheets.length > 0) {
+        sheetItems = res.sheets
+          .map(function (s) { return '• ' + esc(s.name) + ': <strong>' + s.count + '명</strong>'; })
+          .join('<br>');
+      } else {
+        sheetItems = '• 아직 생성된 과정 시트가 없습니다. (setupSheets 실행 또는 첫 설문 제출 시 자동 생성)';
+      }
+
+      showDiag(
+        'ok',
+        '<strong>✅ 구글 시트 연동 정상!</strong><br>' +
+          '• 스프레드시트명: <strong>' + esc(res.spreadsheetName || '-') + '</strong><br>' +
+          '• 요약대시보드: ' + (res.dashboard ? '정상 생성됨' : '미생성 (setupSheets 실행 권장)') + '<br>' +
+          '<strong>[연도 · 과정별 누적 현황]</strong><br>' +
+          sheetItems + '<br>' +
+          '• 확인시각: ' + esc(res.serverTime || '-')
+      );
+    }
+
+    document.getElementById('pingBtn').addEventListener('click', function () {
+      var url = diagUrlEl.value.trim();
+      if (!validGasUrl(url)) {
+        showDiag('err', '❌ 올바른 구글 Apps Script 웹 앱 URL이 아닙니다.<br><code>https://script.google.com/macros/s/.../exec</code> 형태여야 합니다.');
+        return;
+      }
+      showDiag('', '⏳ 구글 스프레드시트 서버와 통신 중입니다...');
+
+      fetch(url + '?action=ping', { method: 'GET', redirect: 'follow' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(handlePingResult)
+        .catch(function () {
+          jsonpRequest(url + '?action=ping', handlePingResult, function (errMsg) {
+            showDiag('err', '❌ 연결 실패: ' + errMsg);
+          });
+        });
+    });
+
+    document.getElementById('testSendBtn').addEventListener('click', function () {
+      var url = diagUrlEl.value.trim();
+      if (!validGasUrl(url)) {
+        showDiag('err', '❌ 먼저 유효한 구글 Apps Script 웹 앱 URL을 입력해 주세요.');
+        return;
+      }
+      showDiag('', '⏳ 테스트 응답 1건을 버스양성과정 시트로 전송 중입니다...');
+
+      var t = new Date();
+      var today =
+        t.getFullYear() + '-' +
+        String(t.getMonth() + 1).padStart(2, '0') + '-' +
+        String(t.getDate()).padStart(2, '0');
+
+      var sample = {
+        submissionId: 'DIAG-' + Date.now(),
+        surveyType: 'bus',
+        courseName: '버스양성과정',
+        eduDate: today,
+        cohort: '999',
+        age: '45',
+        gender: '1',
+        bizExp: '2',
+        bizMonths: '24',
+        privMonths: '120',
+        r1: '10', r2: '10', r3: '10', r4: '10', r5: '10',
+        r6: '10', r7: '10', r8: '10', r9: '10', r10: '10',
+        satisfiedText: '체험교육',
+        imp_edu_yn: '1', imp_edu_text: '',
+        imp_facility_yn: '1', imp_facility_text: '',
+        imp_etc_yn: '2', imp_etc_text: '[연동테스트] 확인 후 행을 삭제해 주세요.',
+        shoutoutAuthor: '익명',
+        shoutout: '[연동테스트] 수료 한마디 테스트 메시지입니다!'
+      };
+
+      fetch(url, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(sample)
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data && data.ok) {
+            showDiag(
+              'ok',
+              '<strong>✅ 테스트 데이터 저장 성공!</strong><br>' +
+                '• 저장된 시트: <strong>' + esc(data.sheet) + '</strong> (' + data.row + '번째 행)<br>' +
+                '• <code>[📡 실시간 현황·스크린]</code> 탭에서도 방금 보낸 테스트 기수와 한마디를 확인하실 수 있습니다!'
+            );
+          } else {
+            showDiag('err', '❌ 저장 실패: ' + JSON.stringify(data));
+          }
+        })
+        .catch(function (err) {
+          showDiag(
+            'err',
+            '❌ 전송 확인 실패 (' + esc(err.message) + ')<br>' +
+              '• Apps Script 배포 시 <strong>액세스 권한: 모든 사용자</strong>로 설정했는지 확인해 주세요.'
+          );
+        });
+    });
+
+    // ==================== TAB 3: QR 포스터 생성기 ====================
+    var baseUrlEl = document.getElementById('baseUrl');
+    var targetTypeEl = document.getElementById('targetType');
+    var qrCohortInput = document.getElementById('qrCohortInput');
+    var courseWrap = document.getElementById('coursePickerWrap');
+    var specificCourseEl = document.getElementById('specificCourse');
+    var qrBox = document.getElementById('qrBox');
+    var posterBadge = document.getElementById('posterBadge');
+    var posterUrlEl = document.getElementById('posterUrl');
+    var customSurveysMap = {};
+
+    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+      var detected = window.location.origin + window.location.pathname.replace(/\/qr\.html$/i, '');
+      baseUrlEl.value = detected.replace(/\/$/, '');
+    } else {
+      baseUrlEl.value = 'https://YOUR-GITHUB-ID.github.io/hwaseong-survey';
+    }
+
+    var courses = (config.COURSES || []).filter(function (c) { return c !== '기타(직접입력)'; });
+    courses.forEach(function (c) {
+      var opt = document.createElement('option');
+      opt.value = c;
+      opt.textContent = c;
+      specificCourseEl.appendChild(opt);
+    });
+
+    function refreshCustomQrOptions(list) {
+      customSurveysMap = {};
+      Array.prototype.slice.call(targetTypeEl.querySelectorAll('option[data-custom="1"]')).forEach(function (o) {
+        o.parentNode.removeChild(o);
+      });
+      (list || []).forEach(function (sv) {
+        customSurveysMap[sv.id] = sv;
+        var opt = document.createElement('option');
+        opt.value = 'custom:' + sv.id;
+        opt.dataset.custom = '1';
+        opt.textContent = '[추가설문] ' + sv.title;
+        targetTypeEl.appendChild(opt);
+      });
+      renderQr();
+    }
+
+    function appendCohortParam(url, cohortVal) {
+      if (!cohortVal) return url;
+      return url + (url.indexOf('?') > -1 ? '&' : '?') + 'cohort=' + encodeURIComponent(cohortVal);
+    }
+
+    function buildTargetInfo() {
+      var base = baseUrlEl.value.trim().replace(/\/$/, '');
+      var type = targetTypeEl.value;
+      var cohortVal = qrCohortInput ? normalizePositiveIntStr(qrCohortInput.value) : '';
+      var url = base + '/';
+      var label = '전체 교육과정 (택시 · 버스양성 · 일반)';
+
+      if (type.indexOf('custom:') === 0) {
+        var cid = type.slice(7);
+        var csv = customSurveysMap[cid];
+        url = base + '/custom/?id=' + encodeURIComponent(cid);
+        label = csv ? csv.title : cid;
+      } else if (type === 'taxi') {
+        url = base + '/taxi/';
+        label = '개인택시 양수교육';
+      } else if (type === 'bus') {
+        url = base + '/bus/';
+        label = '버스양성과정';
+      } else if (type === 'general') {
+        var course = specificCourseEl.value;
+        if (course) {
+          url = base + '/general/?course=' + encodeURIComponent(course);
+          label = course;
+        } else {
+          url = base + '/general/';
+          label = '일반과정 교육';
+        }
+      }
+
+      if (cohortVal && type !== 'portal') {
+        url = appendCohortParam(url, cohortVal);
+        label += ' · ' + cohortVal + '기';
+      } else if (cohortVal) {
+        label += ' · ' + cohortVal + '기';
+      }
+      return { url: url, label: label };
+    }
+
+    function drawQrCanvas(url) {
+      var qr = window.qrcode(0, 'M');
+      qr.addData(url);
+      qr.make();
+      var count = qr.getModuleCount();
+      var quiet = 4;
+      var total = count + quiet * 2;
+      var size = 360;
+      var scale = Math.floor(size / total);
+      var canvasSize = scale * total;
+
+      var canvas = document.createElement('canvas');
+      canvas.width = canvasSize;
+      canvas.height = canvasSize;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvasSize, canvasSize);
+      ctx.fillStyle = '#0a3440';
+
+      for (var r = 0; r < count; r++) {
+        for (var c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+          }
+        }
+      }
+      return canvas;
+    }
+
+    function renderFallbackImg(url) {
+      var img = document.createElement('img');
+      img.alt = '만족도 조사 QR 코드';
+      img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=10&data=' + encodeURIComponent(url);
+      img.onerror = function () {
+        img.onerror = null;
+        img.src = 'https://quickchart.io/qr?size=360&margin=2&text=' + encodeURIComponent(url);
+      };
+      qrBox.appendChild(img);
+    }
+
+    function renderQr() {
+      var info = buildTargetInfo();
+      posterBadge.textContent = info.label;
+      posterUrlEl.textContent = info.url;
+      qrBox.innerHTML = '';
+
+      if (typeof window.qrcode === 'function') {
+        try {
+          qrBox.appendChild(drawQrCanvas(info.url));
+          return;
+        } catch (e) {}
+      }
+      renderFallbackImg(info.url);
+    }
+
+    targetTypeEl.addEventListener('change', function () {
+      courseWrap.style.display = this.value === 'general' ? 'block' : 'none';
+      renderQr();
+    });
+    baseUrlEl.addEventListener('input', renderQr);
+    qrCohortInput.addEventListener('input', function () {
+      var cleaned = this.value.replace(/\D+/g, '');
+      if (this.value !== cleaned) this.value = cleaned;
+      renderQr();
+    });
+    qrCohortInput.addEventListener('blur', function () {
+      this.value = normalizePositiveIntStr(this.value);
+      renderQr();
+    });
+    specificCourseEl.addEventListener('change', renderQr);
+
+    document.getElementById('printBtn').addEventListener('click', function () {
+      window.print();
+    });
+
+    document.getElementById('copyUrlBtn').addEventListener('click', function () {
+      var info = buildTargetInfo();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(info.url).then(function () {
+          alert('설문 링크가 복사되었습니다:\n' + info.url);
+        });
+      } else {
+        prompt('아래 링크를 복사해 주세요:', info.url);
+      }
+    });
+
+    document.getElementById('downloadBtn').addEventListener('click', function () {
+      var canvas = qrBox.querySelector('canvas');
+      var info = buildTargetInfo();
+      if (canvas) {
+        var link = document.createElement('a');
+        link.download = '화성센터_만족도조사_QR_' + info.label.replace(/\s+/g, '_') + '.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      } else {
+        window.open(
+          'https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=12&data=' +
+            encodeURIComponent(info.url),
+          '_blank'
+        );
+      }
+    });
+
+    renderQr();
+    fetchLiveMonitor({ manual: true });
+    restartLiveTimer();
+
+    // ==================== TAB 4: 설문 추가 · 수정 · 삭제 · GitHub 반영 ====================
+    if (window.initHwaseongSurveyBuilder) {
+      window.initHwaseongSurveyBuilder({
+        onSurveysChanged: refreshCustomQrOptions,
+        getSheetUrl: function () {
+          return (diagUrlEl.value || config.SHEET_URL || '').trim();
+        },
+        onSheetDeleted: function () {
+          liveState.sheetSig = '';
+          liveState.cohortSig = '';
+          loadSheetManageList();
+          if (activeTabKey === 'live') fetchLiveMonitor({ manual: true });
+        }
+      });
+    }
+  }
+})();
+</script>
+</body>
+</html>
